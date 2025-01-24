@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include "parser.h"
 
 #include "command_type.h"
@@ -487,11 +488,13 @@ static Command *parse_cmd(Parser *parser) {
 
     // TODO: Check for errors and consume newlines
     //skip_nls(parser);
+    //consume_newline(parser);
     return NULL;
 }
 
 Command *parse_commands(Parser *parser) {
     Command *first = NULL;
+    Command *prev = NULL;
     Command *curr = NULL;
     while (!is_at_end(parser)) {
         Command *com = parse_cmd(parser);
@@ -501,8 +504,15 @@ Command *parse_commands(Parser *parser) {
             } else {
                 curr->next = com;
             }
+            prev = curr;
             curr = com;
         } else {
+            if (parser->current.type == TOK_IDENT) {
+                if (prev != NULL) {
+                    prev->next = NULL;
+                }
+            }
+            curr = NULL;
             break;
         }
     }
