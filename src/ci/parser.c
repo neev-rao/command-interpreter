@@ -352,10 +352,12 @@ static Command *parse_cmd(Parser *parser) {
             Command* move = create_command(CMD_MOV);
             if (!parse_variable_operand(parser, &(move->destination))) {
                 parser->had_error = true;
+                free(move);
                 break;
             }
             if (!parse_im(parser, &(move->val_a))) {
                 parser->had_error = true;
+                free(move);
                 break;
             }
             return move;
@@ -365,15 +367,18 @@ static Command *parse_cmd(Parser *parser) {
             Command* add = create_command(CMD_ADD);
             if (!parse_variable_operand(parser, &(add->destination))) {
                 parser->had_error = true;
+                free(add);
                 break;
             }
             if (!parse_variable_operand(parser, &(add->val_a))) {
                 parser->had_error = true;
+                free(add);
                 break;
             }
             if (!parse_variable_operand(parser, &(add->val_b))) {
                 if (!parse_im(parser, &(add->val_b))) {
                     parser->had_error = true;
+                    free(add);
                     break;
                 } else {
                     add->is_b_immediate = true;
@@ -386,15 +391,18 @@ static Command *parse_cmd(Parser *parser) {
             Command* sub = create_command(CMD_SUB);
             if (!parse_variable_operand(parser, &(sub->destination))) {
                 parser->had_error = true;
+                free(sub);
                 break;
             }
             if (!parse_variable_operand(parser, &(sub->val_a))) {
                 parser->had_error = true;
+                free(sub);
                 break;
             }
             if (!parse_variable_operand(parser, &(sub->val_b))) {
                 if (!parse_im(parser, &(sub->val_b))) {
                     parser->had_error = true;
+                    free(sub);
                     break;
                 } else {
                     sub->is_b_immediate = true;
@@ -407,11 +415,13 @@ static Command *parse_cmd(Parser *parser) {
             Command* cmp = create_command(CMD_CMP);
             if (!parse_variable_operand(parser, &(cmp->val_a))) {
                 parser->had_error = true;
+                free(cmp);
                 break;
             }
             if (!parse_variable_operand(parser, &(cmp->val_b))) {
                 if (!parse_im(parser, &(cmp->val_b))) {
                     parser->had_error = true;
+                    free(cmp);
                     break;
                 } else {
                     cmp->is_b_immediate = true;
@@ -424,11 +434,13 @@ static Command *parse_cmd(Parser *parser) {
             Command* cmp_u = create_command(CMD_CMP_U);
             if (!parse_variable_operand(parser, &(cmp_u->val_a))) {
                 parser->had_error = true;
+                free(cmp_u);
                 break;
             }
             if (!parse_variable_operand(parser, &(cmp_u->val_b))) {
                 if (!parse_im(parser, &(cmp_u->val_b))) {
                     parser->had_error = true;
+                    free(cmp_u);
                     break;
                 } else {
                     cmp_u->is_b_immediate = true;
@@ -449,6 +461,7 @@ static Command *parse_cmd(Parser *parser) {
                     advance(parser);
                 } else {
                     parser->had_error = true;
+                    free(print);
                     break;
                 }
             } else if (parse_im(parser, &(print->val_a))) {
@@ -458,10 +471,12 @@ static Command *parse_cmd(Parser *parser) {
                     print->is_b_immediate = true;
                 } else {
                     parser->had_error = true;
+                    free(print);
                     break;
                 }
             } else {
                 parser->had_error = true;
+                free(print);
                 break;
             }
             return print;
@@ -469,6 +484,7 @@ static Command *parse_cmd(Parser *parser) {
     }
 
     // TODO: Check for errors and consume newlines
+    skip_nls(parser);
     return NULL;
 }
 
