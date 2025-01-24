@@ -562,7 +562,6 @@ Command *parse_commands(Parser *parser) {
             break;
         }
     }
-    print_lexed_tokens(parser->lexer);
     return first;
 }
 
