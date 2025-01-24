@@ -350,6 +350,10 @@ static Command *parse_cmd(Parser *parser) {
             break;
         case TOK_MOV: {
             advance(parser);
+            if (parser->next.type == TOK_EOF) {
+                parser->had_error = true;
+                break;
+            }
             Command* move = create_command(CMD_MOV);
             if (!parse_variable_operand(parser, &(move->destination))) {
                 parser->had_error = true;
@@ -367,15 +371,15 @@ static Command *parse_cmd(Parser *parser) {
                 parser->had_error = true;
                 free(move);
                 break;
-            } 
-            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-            //     parser->had_error = true;
-            //     break;
-            // }
+            }
             return move;
         }
         case TOK_ADD: {
             advance(parser);
+            if (parser->next.type == TOK_EOF) {
+                parser->had_error = true;
+                break;
+            }
             Command* add = create_command(CMD_ADD);
             if (!parse_variable_operand(parser, &(add->destination))) {
                 parser->had_error = true;
@@ -400,15 +404,15 @@ static Command *parse_cmd(Parser *parser) {
                 parser->had_error = true;
                 free(add);
                 break;
-            } 
-            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-            //     parser->had_error = true;
-            //     break;
-            // }
+            }
             return add;
         }
         case TOK_SUB: {
             advance(parser);
+            if (parser->next.type == TOK_EOF) {
+                parser->had_error = true;
+                break;
+            }
             Command* sub = create_command(CMD_SUB);
             if (!parse_variable_operand(parser, &(sub->destination))) {
                 parser->had_error = true;
@@ -433,15 +437,15 @@ static Command *parse_cmd(Parser *parser) {
                 parser->had_error = true;
                 free(sub);
                 break;
-            } 
-            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-            //     parser->had_error = true;
-            //     break;
-            // }
+            }
             return sub;
         }
         case TOK_CMP: {
             advance(parser);
+            if (parser->next.type == TOK_EOF) {
+                parser->had_error = true;
+                break;
+            }
             Command* cmp = create_command(CMD_CMP);
             if (!parse_variable_operand(parser, &(cmp->val_a))) {
                 parser->had_error = true;
@@ -461,15 +465,15 @@ static Command *parse_cmd(Parser *parser) {
                 parser->had_error = true;
                 free(cmp);
                 break;
-            } 
-            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-            //     parser->had_error = true;
-            //     break;
-            // }
+            }
             return cmp;
         }
         case TOK_CMP_U: {
             advance(parser);
+            if (parser->next.type == TOK_EOF) {
+                parser->had_error = true;
+                break;
+            }
             Command* cmp_u = create_command(CMD_CMP_U);
             if (!parse_variable_operand(parser, &(cmp_u->val_a))) {
                 parser->had_error = true;
@@ -489,15 +493,15 @@ static Command *parse_cmd(Parser *parser) {
                 parser->had_error = true;
                 free(cmp_u);
                 break;
-            } 
-            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-            //     parser->had_error = true;
-            //     break;
-            // }
+            }
             return cmp_u;
         }
         case TOK_PRINT: {
             advance(parser);
+            if (parser->next.type == TOK_EOF) {
+                parser->had_error = true;
+                break;
+            }
             Command* print = create_command(CMD_PRINT);
             if (parse_variable_operand(parser, &(print->val_a))) {
                 if (parse_base(parser, &(print->val_b))) {
@@ -527,10 +531,6 @@ static Command *parse_cmd(Parser *parser) {
                 free(print);
                 break;
             }
-            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-            //     parser->had_error = true;
-            //     break;
-            // }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
                 free(print);
@@ -562,6 +562,7 @@ Command *parse_commands(Parser *parser) {
             break;
         }
     }
+    print_lexed_tokens(parser->lexer);
     return first;
 }
 
