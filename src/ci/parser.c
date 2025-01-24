@@ -365,6 +365,7 @@ static Command *parse_cmd(Parser *parser) {
             }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
+                free(move);
                 break;
             } 
             // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
@@ -397,6 +398,7 @@ static Command *parse_cmd(Parser *parser) {
             }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
+                free(add);
                 break;
             } 
             // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
@@ -429,6 +431,7 @@ static Command *parse_cmd(Parser *parser) {
             }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
+                free(sub);
                 break;
             } 
             // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
@@ -456,6 +459,7 @@ static Command *parse_cmd(Parser *parser) {
             }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
+                free(cmp);
                 break;
             } 
             // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
@@ -483,6 +487,7 @@ static Command *parse_cmd(Parser *parser) {
             }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
+                free(cmp_u);
                 break;
             } 
             // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
@@ -528,6 +533,7 @@ static Command *parse_cmd(Parser *parser) {
             // }
             if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
                 parser->had_error = true;
+                free(print);
                 break;
             } 
             return print;
