@@ -363,6 +363,10 @@ static Command *parse_cmd(Parser *parser) {
             } else {
                 move->is_a_immediate = true;
             }
+            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+                parser->had_error = true;
+                break;
+            }
             return move;
         }
         case TOK_ADD: {
@@ -386,6 +390,10 @@ static Command *parse_cmd(Parser *parser) {
                 } else {
                     add->is_b_immediate = true;
                 }
+            }
+            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+                parser->had_error = true;
+                break;
             }
             return add;
         }
@@ -411,6 +419,10 @@ static Command *parse_cmd(Parser *parser) {
                     sub->is_b_immediate = true;
                 }
             }
+            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+                parser->had_error = true;
+                break;
+            }
             return sub;
         }
         case TOK_CMP: {
@@ -430,6 +442,10 @@ static Command *parse_cmd(Parser *parser) {
                     cmp->is_b_immediate = true;
                 }
             }
+            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+                parser->had_error = true;
+                break;
+            }
             return cmp;
         }
         case TOK_CMP_U: {
@@ -448,6 +464,10 @@ static Command *parse_cmd(Parser *parser) {
                 } else {
                     cmp_u->is_b_immediate = true;
                 }
+            }
+            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+                parser->had_error = true;
+                break;
             }
             return cmp_u;
         }
@@ -482,6 +502,10 @@ static Command *parse_cmd(Parser *parser) {
                 free(print);
                 break;
             }
+            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+                parser->had_error = true;
+                break;
+            }
             return print;
         }
     }
@@ -494,7 +518,6 @@ static Command *parse_cmd(Parser *parser) {
 
 Command *parse_commands(Parser *parser) {
     Command *first = NULL;
-    Command *prev = NULL;
     Command *curr = NULL;
     while (!is_at_end(parser)) {
         Command *com = parse_cmd(parser);
@@ -504,15 +527,8 @@ Command *parse_commands(Parser *parser) {
             } else {
                 curr->next = com;
             }
-            prev = curr;
             curr = com;
         } else {
-            if (parser->current.type == TOK_IDENT) {
-                if (prev != NULL) {
-                    prev->next = NULL;
-                }
-            }
-            curr = NULL;
             break;
         }
     }
