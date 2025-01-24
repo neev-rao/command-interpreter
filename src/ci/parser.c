@@ -363,10 +363,10 @@ static Command *parse_cmd(Parser *parser) {
             } else {
                 move->is_a_immediate = true;
             }
-            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-                parser->had_error = true;
-                break;
-            }
+            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+            //     parser->had_error = true;
+            //     break;
+            // }
             return move;
         }
         case TOK_ADD: {
@@ -391,10 +391,10 @@ static Command *parse_cmd(Parser *parser) {
                     add->is_b_immediate = true;
                 }
             }
-            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-                parser->had_error = true;
-                break;
-            }
+            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+            //     parser->had_error = true;
+            //     break;
+            // }
             return add;
         }
         case TOK_SUB: {
@@ -419,10 +419,10 @@ static Command *parse_cmd(Parser *parser) {
                     sub->is_b_immediate = true;
                 }
             }
-            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-                parser->had_error = true;
-                break;
-            }
+            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+            //     parser->had_error = true;
+            //     break;
+            // }
             return sub;
         }
         case TOK_CMP: {
@@ -442,10 +442,10 @@ static Command *parse_cmd(Parser *parser) {
                     cmp->is_b_immediate = true;
                 }
             }
-            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-                parser->had_error = true;
-                break;
-            }
+            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+            //     parser->had_error = true;
+            //     break;
+            // }
             return cmp;
         }
         case TOK_CMP_U: {
@@ -465,10 +465,10 @@ static Command *parse_cmd(Parser *parser) {
                     cmp_u->is_b_immediate = true;
                 }
             }
-            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-                parser->had_error = true;
-                break;
-            }
+            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+            //     parser->had_error = true;
+            //     break;
+            // }
             return cmp_u;
         }
         case TOK_PRINT: {
@@ -502,10 +502,10 @@ static Command *parse_cmd(Parser *parser) {
                 free(print);
                 break;
             }
-            if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
-                parser->had_error = true;
-                break;
-            }
+            // if ((parser->current.type != TOK_NL) && (parser->current.type != TOK_EOF)) {
+            //     parser->had_error = true;
+            //     break;
+            // }
             return print;
         }
     }
