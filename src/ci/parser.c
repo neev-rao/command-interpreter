@@ -516,10 +516,38 @@ static Command *parse_cmd(Parser *parser) {
     return NULL;
 }
 
+// Command *parse_commands(Parser *parser) {
+//     Command *first = NULL;
+//     Command *curr = NULL;
+//     while (!is_at_end(parser)) {
+//         Command *com = parse_cmd(parser);
+//         if (!parser->had_error) {
+//             if (first == NULL) {
+//                 first = com;
+//             } else {
+//                 curr->next = com;
+//             }
+//             curr = com;
+//         } else {
+//             break;
+//         }
+//     }
+//     return first;
+// }
+
+
 Command *parse_commands(Parser *parser) {
     Command *first = NULL;
+    Command *prev = NULL;
     Command *curr = NULL;
     while (!is_at_end(parser)) {
+        if (parser->had_error & (parser->current.type != TOK_NL) & (parser->current.type != TOK_EOF)) {
+            if (prev != NULL) {
+                prev->next = NULL;
+            }
+            curr = NULL;
+            break;
+        }
         Command *com = parse_cmd(parser);
         if (!parser->had_error) {
             if (first == NULL) {
@@ -527,9 +555,8 @@ Command *parse_commands(Parser *parser) {
             } else {
                 curr->next = com;
             }
+            prev = curr;
             curr = com;
-        } else {
-            break;
         }
     }
     return first;
