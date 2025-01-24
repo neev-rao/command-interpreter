@@ -359,6 +359,8 @@ static Command *parse_cmd(Parser *parser) {
                 parser->had_error = true;
                 free(move);
                 break;
+            } else {
+                move->is_a_immediate = true;
             }
             return move;
         }
@@ -484,7 +486,7 @@ static Command *parse_cmd(Parser *parser) {
     }
 
     // TODO: Check for errors and consume newlines
-    skip_nls(parser);
+    //skip_nls(parser);
     return NULL;
 }
 
