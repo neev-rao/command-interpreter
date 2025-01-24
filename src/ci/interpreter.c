@@ -11,6 +11,8 @@ static bool    cond_holds(Interpreter *intr, BranchCondition cond);
 static int64_t fetch_number_value(Interpreter *intr, Operand *op, bool is_im);
 static bool    print_base(Interpreter *intr, Command *cmd);
 
+
+
 void interpreter_init(Interpreter *intr, LabelMap *map) {
     if (!intr) {
         return;
@@ -38,6 +40,82 @@ void interpret(Interpreter *intr, Command *commands) {
         switch (current->type) {
             // STUDENT TODO: process the commands and take actions as appropriate
             default:
+                break;
+            case CMD_MOV:
+                intr->variables[current->destination.num_val] = current->val_a.num_val;
+                current = current->next;
+                break;
+            case CMD_ADD:
+                if (current->is_b_immediate) {
+                    intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] + current->val_b.num_val;
+                } else {
+                    intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] + intr->variables[current->val_b.num_val];
+                }
+                current = current->next;
+                break;
+            case CMD_SUB:
+                if (current->is_b_immediate) {
+                    intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] - current->val_b.num_val;
+                } else {
+                    intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] - intr->variables[current->val_b.num_val];
+                }
+                current = current->next;
+                break;
+            case CMD_CMP:
+                intr->is_equal = false;
+                intr->is_greater = false;
+                intr->is_less = false;
+                if (current->is_b_immediate) {
+                    if (intr->variables[current->val_a.num_val] > current->val_b.num_val) {
+                        intr->is_greater = true;
+                    } else if (intr->variables[current->val_a.num_val] < current->val_b.num_val) {
+                        intr->is_less = true;
+                    } else {
+                        intr->is_equal = true;
+                    }
+                } else {
+                    if (intr->variables[current->val_a.num_val] > intr->variables[current->val_b.num_val]) {
+                        intr->is_greater = true;
+                    } else if (intr->variables[current->val_a.num_val] < intr->variables[current->val_b.num_val]) {
+                        intr->is_less = true;
+                    } else {
+                        intr->is_equal = true;
+                    }
+                }
+                current = current->next;
+                break;
+            case CMD_CMP_U:
+                intr->is_equal = false;
+                intr->is_greater = false;
+                intr->is_less = false;
+                if (current->is_b_immediate) {
+                    if ((uint64_t)intr->variables[current->val_a.num_val] > (uint64_t)current->val_b.num_val) {
+                        intr->is_greater = true;
+                    } else if ((uint64_t)intr->variables[current->val_a.num_val] < (uint64_t)current->val_b.num_val) {
+                        intr->is_less = true;
+                    } else {
+                        intr->is_equal = true;
+                    }
+                } else {
+                    if ((uint64_t)intr->variables[current->val_a.num_val] > (uint64_t)intr->variables[current->val_b.num_val]) {
+                        intr->is_greater = true;
+                    } else if ((uint64_t)intr->variables[current->val_a.num_val] < (uint64_t)intr->variables[current->val_b.num_val]) {
+                        intr->is_less = true;
+                    } else {
+                        intr->is_equal = true;
+                    }
+                }
+                current = current->next;
+                break;
+            case CMD_PRINT:
+                // num base case & var base case
+                if (current->is_a_immediate || current->is_b_immediate) {
+                    print_base(intr, current);
+                } else { // var s case
+                    //TODO WEEK 4
+                    break;
+                }
+                current = current->next;
                 break;
         }
     }
@@ -109,6 +187,34 @@ static bool cond_holds(Interpreter *intr, BranchCondition cond) {
  * @return True whether the print was successful, false otherwise.
  */
 static bool print_base(Interpreter *intr, Command *cmd) {
-    // STUDENT TODO: Print the given value respecting the appropriate base
-    return false;
+    int num = 0;
+    // var base case
+    if (!(cmd->is_a_immediate)) {
+        num = intr->variables[cmd->val_a.num_val];
+    } else { // num base
+        num = cmd->val_a.num_val;
+    }
+    // TODO IN LATER WEEK STRING CASE
+    // Decimal, heX, Binary cases
+    if (cmd->val_b.base == 'd') {
+        printf("%d\n", num);
+        return true;
+    } else if (cmd->val_b.base == 'x') {
+        printf("0x");
+        while(num != 0) {
+            printf("%d", num % 16);
+            num /= 16; 
+        }
+        printf("\n");
+        return true;
+    } else if (cmd->val_b.base == 'b') {
+        printf("0b");
+        while(num != 0) {
+            printf("%d", num % 2);
+            num /= 2; 
+        }
+        printf("\n");
+        return true;
+    }
+    return false;  
 }

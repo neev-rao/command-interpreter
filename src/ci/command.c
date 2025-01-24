@@ -1,10 +1,17 @@
 #include "command.h"
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void free_command(Command *command) {
-    // STUDENT TODO: Free the command and all its children
+    Command *curr = command;
+    while (curr != NULL) {
+        Command *next = curr->next;
+        free(curr);
+        curr = next;
+    }
 }
+
 
 void print_command(Command *cmd) {
     printf("Command type: %u\n", cmd->type);

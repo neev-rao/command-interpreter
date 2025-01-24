@@ -135,8 +135,12 @@ static bool is_base(Token token) {
  * @return True if the current token was parsed as a base, false otherwise.
  */
 static bool parse_base(Parser *parser, Operand *op) {
-    // STUDENT TODO: Parse the current token as a base
-    return false;
+    if (!is_base(parser->current)) {
+        return false;
+    }
+    op->base = parser->current.lexeme[0];
+    advance(parser);
+    return true;
 }
 
 /**
@@ -201,7 +205,25 @@ static bool parse_number(Token token, int64_t *result) {
  */
 static bool parse_im(Parser *parser, Operand *op) {
     // STUDENT TODO: Parse current token as an immediate
-    return false;
+    bool result = parse_number(parser->current, &(op->num_val));
+    if (result) {
+        advance(parser);
+    }
+    return result;
+
+    // if (parser->current.type == TOK_NUM) {
+    //     // Converts num to val
+    //     char *endptr;
+    //     op->num_val = strtoll(parser->current.lexeme, &endptr, 0);
+    //     if ((parser->current.lexeme + parser->current.length) != endptr) {
+    //         parser->had_error = true;
+    //         return false;
+    //     }
+    //     advance(parser);
+    //     return true;
+    // }
+    // parser->had_error = true;
+    // return false;
 }
 
 /**
@@ -216,7 +238,25 @@ static bool parse_im(Parser *parser, Operand *op) {
  */
 static bool parse_variable_operand(Parser *parser, Operand *op) {
     // STUDENT TODO: Parse the current token as a variable
-    return false;
+    if (parser->current.type != TOK_IDENT || (parser->current.lexeme)[0] != 'x') {
+        return false;
+    }
+    bool result = parse_variable(parser->current, &(op->num_val));
+    if (result) {
+        advance(parser);
+    }
+    return result;
+    // parser->current.lexeme++;
+    // // 1 digit num to assign
+    // if (parser->current.length = 2) {
+    //     op->num_val = parser->current.lexeme;
+    // } else { // 2 digit num to assign
+    //     int temp = parser->current.lexeme;
+    //     parser->current.lexeme++;
+    //     op->num_val = (temp * 10) + parser->current.lexeme;
+    // }
+    // advance(parser);
+    // return true;
 }
 
 /**
@@ -286,7 +326,7 @@ static bool consume_newline(Parser *parser) {
 static Command *parse_cmd(Parser *parser) {
     // STUDENT TODO: Parse an individual command by looking at the current token's type
     // TODO: Skip newlines before anything else
-
+    skip_nls(parser);
     // You will need to modify this later
     // However, this is fine for getting going
     Token token = parser->current;
@@ -304,10 +344,128 @@ static Command *parse_cmd(Parser *parser) {
     }
 
     switch (token.type) {
-        // STUDENT TODO: Add cases handling different commands
         default:
             parser->had_error = true;
             break;
+        case TOK_MOV: {
+            advance(parser);
+            Command* move = create_command(CMD_MOV);
+            if (!parse_variable_operand(parser, &(move->destination))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_im(parser, &(move->val_a))) {
+                parser->had_error = true;
+                break;
+            }
+            return move;
+        }
+        case TOK_ADD: {
+            advance(parser);
+            Command* add = create_command(CMD_ADD);
+            if (!parse_variable_operand(parser, &(add->destination))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_variable_operand(parser, &(add->val_a))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_variable_operand(parser, &(add->val_b))) {
+                if (!parse_im(parser, &(add->val_b))) {
+                    parser->had_error = true;
+                    break;
+                } else {
+                    add->is_b_immediate = true;
+                }
+            }
+            return add;
+        }
+        case TOK_SUB: {
+            advance(parser);
+            Command* sub = create_command(CMD_SUB);
+            if (!parse_variable_operand(parser, &(sub->destination))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_variable_operand(parser, &(sub->val_a))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_variable_operand(parser, &(sub->val_b))) {
+                if (!parse_im(parser, &(sub->val_b))) {
+                    parser->had_error = true;
+                    break;
+                } else {
+                    sub->is_b_immediate = true;
+                }
+            }
+            return sub;
+        }
+        case TOK_CMP: {
+            advance(parser);
+            Command* cmp = create_command(CMD_CMP);
+            if (!parse_variable_operand(parser, &(cmp->val_a))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_variable_operand(parser, &(cmp->val_b))) {
+                if (!parse_im(parser, &(cmp->val_b))) {
+                    parser->had_error = true;
+                    break;
+                } else {
+                    cmp->is_b_immediate = true;
+                }
+            }
+            return cmp;
+        }
+        case TOK_CMP_U: {
+            advance(parser);
+            Command* cmp_u = create_command(CMD_CMP_U);
+            if (!parse_variable_operand(parser, &(cmp_u->val_a))) {
+                parser->had_error = true;
+                break;
+            }
+            if (!parse_variable_operand(parser, &(cmp_u->val_b))) {
+                if (!parse_im(parser, &(cmp_u->val_b))) {
+                    parser->had_error = true;
+                    break;
+                } else {
+                    cmp_u->is_b_immediate = true;
+                }
+            }
+            return cmp_u;
+        }
+        case TOK_PRINT: {
+            advance(parser);
+            Command* print = create_command(CMD_PRINT);
+            if (parse_variable_operand(parser, &(print->val_a))) {
+                if (parse_base(parser, &(print->val_b))) {
+                    // var base case
+                    print->is_b_immediate = true;
+                } else if (parser->current.length == 1 && (parser->current.lexeme)[0] == 's'){
+                    // var s case
+                    *(print->val_b.str_val) = 's';
+                    advance(parser);
+                } else {
+                    parser->had_error = true;
+                    break;
+                }
+            } else if (parse_im(parser, &(print->val_a))) {
+                if (parse_base(parser, &(print->val_b))) {
+                    // num base case
+                    print->is_a_immediate = true;
+                    print->is_b_immediate = true;
+                } else {
+                    parser->had_error = true;
+                    break;
+                }
+            } else {
+                parser->had_error = true;
+                break;
+            }
+            return print;
+        }
     }
 
     // TODO: Check for errors and consume newlines
@@ -315,7 +473,20 @@ static Command *parse_cmd(Parser *parser) {
 }
 
 Command *parse_commands(Parser *parser) {
-    // STUDENT TODO: Create a linked list of commands using parse_cmd as described in the handout
-    // Change this!
-    return parse_cmd(parser);
+    Command *first = NULL;
+    Command *curr = NULL;
+    while (!is_at_end(parser)) {
+        Command *com = parse_cmd(parser);
+        if (!parser->had_error) {
+            if (first == NULL) {
+                first = com;
+            } else {
+                curr->next = com;
+            }
+            curr = com;
+        } else {
+            break;
+        }
+    }
+    return first;
 }
