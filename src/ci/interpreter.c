@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "command_type.h"
 #include "mem.h"
@@ -108,15 +109,91 @@ void interpret(Interpreter *intr, Command *commands) {
                 current = current->next;
                 break;
             case CMD_PRINT:
-                // num base case & var base case
-                if (current->is_a_immediate || current->is_b_immediate) {
-                    print_base(intr, current);
-                } else { // var s case
-                    //TODO WEEK 4
+                print_base(intr, current);
+                current = current->next;
+                break;
+            case CMD_AND:
+                intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] & intr->variables[current->val_b.num_val];
+                current = current->next;
+                break;
+            case CMD_EOR:
+                intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] ^ intr->variables[current->val_b.num_val];
+                current = current->next;
+                break;
+            case CMD_ORR:
+                intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] | intr->variables[current->val_b.num_val];
+                current = current->next;
+                break;
+            case CMD_LSL:
+                intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] << current->val_b.num_val;
+                current = current->next;
+                break;
+            case CMD_LSR:
+                intr->variables[current->destination.num_val] = (uint64_t) intr->variables[current->val_a.num_val] >> current->val_b.num_val;
+                current = current->next;
+                break;
+            case CMD_ASR:
+                intr->variables[current->destination.num_val] = intr->variables[current->val_a.num_val] >> current->val_b.num_val;
+                current = current->next;
+                break;
+            case CMD_LOAD:
+                if (current->is_b_immediate) {
+                    // Clear to prevent remaining bytes from messing with new value
+                    intr->variables[current->destination.num_val] = 0;
+                    if (!mem_load((uint8_t *) &(intr->variables[current->destination.num_val]), (size_t) current->val_b.num_val, current->val_a.num_val)) {
+                        intr->had_error = true;
+                        break;
+                    }
+                } else {
+                    // Need to store to prevent edge case of assigning variable contents to itself (cuz we clear it before)
+                    int64_t contents = intr->variables[current->val_b.num_val];
+                    // Clear to prevent remaining bytes from messing with new value
+                    intr->variables[current->destination.num_val] = 0;
+                    if (!mem_load((uint8_t *) &(intr->variables[current->destination.num_val]), contents, current->val_a.num_val)) {
+                        intr->had_error = true;
+                        break;
+                    }  
+                }
+                current = current->next;
+                break;
+            case CMD_STORE:
+                if (current->is_a_immediate) {
+                    if (!mem_store((uint8_t *) &(intr->variables[current->destination.num_val]), current->val_a.num_val, current->val_b.num_val)) {
+                        intr->had_error = true;
+                        break;
+                    }                
+                } else {
+                    if (!mem_store((uint8_t *) &(intr->variables[current->destination.num_val]), intr->variables[current->val_a.num_val], current->val_b.num_val)) {
+                        intr->had_error = true;
+                        break;
+                    }  
+                }
+                current = current->next;
+                break;
+            case CMD_PUT: {
+                uint8_t *curr = (uint8_t *) current->val_a.str_val;
+                size_t offset;
+                if (current->is_b_immediate) {
+                    offset = current->val_b.num_val;
+                } else {
+                    offset = intr->variables[current->val_b.num_val];
+                }
+                while (*curr != '"') {
+                    if (!mem_store(curr, offset, 1)) {
+                        intr->had_error = true;
+                        break;
+                    }
+                    curr++;
+                    offset++;
+                }
+                char nul = '\0';
+                if (!mem_store((uint8_t *) &nul, offset, 1)) {
+                    intr->had_error = true;
                     break;
                 }
                 current = current->next;
                 break;
+            }
         }
     }
 
@@ -187,34 +264,56 @@ static bool cond_holds(Interpreter *intr, BranchCondition cond) {
  * @return True whether the print was successful, false otherwise.
  */
 static bool print_base(Interpreter *intr, Command *cmd) {
-    int num = 0;
+    long long num = 0;
     // var base case
     if (!(cmd->is_a_immediate)) {
         num = intr->variables[cmd->val_a.num_val];
     } else { // num base
         num = cmd->val_a.num_val;
     }
-    // TODO IN LATER WEEK STRING CASE
-    // Decimal, heX, Binary cases
+    // Decimal, heX, Binary, String cases
     if (cmd->val_b.base == 'd') {
-        printf("%d\n", num);
-        return true;
+        printf("%lld\n", num);
     } else if (cmd->val_b.base == 'x') {
-        printf("0x");
-        while(num != 0) {
-            printf("%d", num % 16);
-            num /= 16; 
-        }
-        printf("\n");
-        return true;
+        printf("0x%llx\n", (unsigned long long) num);
     } else if (cmd->val_b.base == 'b') {
+        unsigned long long unsignedNum = (unsigned long long) num;
+        char binary[65];
+        int index = 0;
+        if (unsignedNum == 0) {
+            printf("0b0\n");
+            return 0;
+        }
+        while (unsignedNum != 0) {
+            binary[index++] = (unsignedNum % 2) + '0';
+            unsignedNum /= 2;
+        }
         printf("0b");
-        while(num != 0) {
-            printf("%d", num % 2);
-            num /= 2; 
+        for (int i = index - 1; i >= 0; i--) {
+            printf("%c", binary[i]);
         }
         printf("\n");
         return true;
+    } else if (cmd->val_b.base == 's') {
+        size_t offset;
+        if (cmd->is_a_immediate) { // num s case
+            offset = cmd->val_a.num_val; 
+        } else { // var s case
+            offset = intr->variables[cmd->val_a.num_val];
+        }
+        char temp = 'X';
+        while (temp != '\0') {
+            mem_load((uint8_t *) &temp, offset, 1);
+            if (temp != '\0') {
+                printf("%c", temp);
+                offset++;
+            }
+        }
+        printf("\n");
+        return true;
+    } 
+    else {
+        return false;
     }
-    return false;  
+    return true;  
 }

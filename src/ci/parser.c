@@ -206,25 +206,14 @@ static bool parse_number(Token token, int64_t *result) {
  */
 static bool parse_im(Parser *parser, Operand *op) {
     // STUDENT TODO: Parse current token as an immediate
+    if (parser->current.type == TOK_EOF) {
+        return false;
+    }
     bool result = parse_number(parser->current, &(op->num_val));
     if (result) {
         advance(parser);
     }
     return result;
-
-    // if (parser->current.type == TOK_NUM) {
-    //     // Converts num to val
-    //     char *endptr;
-    //     op->num_val = strtoll(parser->current.lexeme, &endptr, 0);
-    //     if ((parser->current.lexeme + parser->current.length) != endptr) {
-    //         parser->had_error = true;
-    //         return false;
-    //     }
-    //     advance(parser);
-    //     return true;
-    // }
-    // parser->had_error = true;
-    // return false;
 }
 
 /**
@@ -247,17 +236,6 @@ static bool parse_variable_operand(Parser *parser, Operand *op) {
         advance(parser);
     }
     return result;
-    // parser->current.lexeme++;
-    // // 1 digit num to assign
-    // if (parser->current.length = 2) {
-    //     op->num_val = parser->current.lexeme;
-    // } else { // 2 digit num to assign
-    //     int temp = parser->current.lexeme;
-    //     parser->current.lexeme++;
-    //     op->num_val = (temp * 10) + parser->current.lexeme;
-    // }
-    // advance(parser);
-    // return true;
 }
 
 /**
@@ -343,241 +321,343 @@ static Command *parse_cmd(Parser *parser) {
         // No commands to parse; we are done
         return NULL;
     }
+    Command* command = NULL;
+    //print_token(parser->current);
 
     switch (token.type) {
         default:
             parser->had_error = true;
             break;
-        case TOK_MOV: {
+        case TOK_MOV:
             advance(parser);
-            if (parser->next.type == TOK_EOF) {
+            command = create_command(CMD_MOV);
+            if (!parse_variable_operand(parser, &(command->destination))) {
                 parser->had_error = true;
+                free(command);
                 break;
             }
-            Command* move = create_command(CMD_MOV);
-            if (!parse_variable_operand(parser, &(move->destination))) {
+            if (!parse_im(parser, &(command->val_a))) {
                 parser->had_error = true;
-                free(move);
-                break;
-            }
-            if (!parse_im(parser, &(move->val_a))) {
-                parser->had_error = true;
-                free(move);
+                free(command);
                 break;
             } else {
-                move->is_a_immediate = true;
+                command->is_a_immediate = true;
             }
-            if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
-                parser->had_error = true;
-                free(move);
-                break;
-            }
-            return move;
-        }
-        case TOK_ADD: {
+            break;
+        case TOK_ADD:
             advance(parser);
-            if (parser->next.type == TOK_EOF) {
+            command = create_command(CMD_ADD);
+            if (!parse_variable_operand(parser, &(command->destination))) {
                 parser->had_error = true;
+                free(command);
                 break;
             }
-            Command* add = create_command(CMD_ADD);
-            if (!parse_variable_operand(parser, &(add->destination))) {
+            if (!parse_variable_operand(parser, &(command->val_a))) {
                 parser->had_error = true;
-                free(add);
+                free(command);
                 break;
             }
-            if (!parse_variable_operand(parser, &(add->val_a))) {
-                parser->had_error = true;
-                free(add);
-                break;
-            }
-            if (!parse_variable_operand(parser, &(add->val_b))) {
-                if (!parse_im(parser, &(add->val_b))) {
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                if (!parse_im(parser, &(command->val_b))) {
                     parser->had_error = true;
-                    free(add);
+                    free(command);
                     break;
                 } else {
-                    add->is_b_immediate = true;
+                    command->is_b_immediate = true;
                 }
             }
-            if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
-                parser->had_error = true;
-                free(add);
-                break;
-            }
-            return add;
-        }
-        case TOK_SUB: {
+            break;
+        case TOK_SUB:
             advance(parser);
-            if (parser->next.type == TOK_EOF) {
+            command = create_command(CMD_SUB);
+            if (!parse_variable_operand(parser, &(command->destination))) {
                 parser->had_error = true;
+                free(command);
                 break;
             }
-            Command* sub = create_command(CMD_SUB);
-            if (!parse_variable_operand(parser, &(sub->destination))) {
+            if (!parse_variable_operand(parser, &(command->val_a))) {
                 parser->had_error = true;
-                free(sub);
+                free(command);
                 break;
             }
-            if (!parse_variable_operand(parser, &(sub->val_a))) {
-                parser->had_error = true;
-                free(sub);
-                break;
-            }
-            if (!parse_variable_operand(parser, &(sub->val_b))) {
-                if (!parse_im(parser, &(sub->val_b))) {
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                if (!parse_im(parser, &(command->val_b))) {
                     parser->had_error = true;
-                    free(sub);
+                    free(command);
                     break;
                 } else {
-                    sub->is_b_immediate = true;
+                    command->is_b_immediate = true;
                 }
             }
-            if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
-                parser->had_error = true;
-                free(sub);
-                break;
-            }
-            return sub;
-        }
-        case TOK_CMP: {
+            break;
+        case TOK_CMP:
             advance(parser);
-            if (parser->next.type == TOK_EOF) {
+            command = create_command(CMD_CMP);
+            if (!parse_variable_operand(parser, &(command->val_a))) {
                 parser->had_error = true;
+                free(command);
                 break;
             }
-            Command* cmp = create_command(CMD_CMP);
-            if (!parse_variable_operand(parser, &(cmp->val_a))) {
-                parser->had_error = true;
-                free(cmp);
-                break;
-            }
-            if (!parse_variable_operand(parser, &(cmp->val_b))) {
-                if (!parse_im(parser, &(cmp->val_b))) {
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                if (!parse_im(parser, &(command->val_b))) {
                     parser->had_error = true;
-                    free(cmp);
+                    free(command);
                     break;
                 } else {
-                    cmp->is_b_immediate = true;
+                    command->is_b_immediate = true;
                 }
             }
-            if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
-                parser->had_error = true;
-                free(cmp);
-                break;
-            }
-            return cmp;
-        }
-        case TOK_CMP_U: {
+            break;
+        case TOK_CMP_U:
             advance(parser);
-            if (parser->next.type == TOK_EOF) {
+            command = create_command(CMD_CMP_U);
+            if (!parse_variable_operand(parser, &(command->val_a))) {
                 parser->had_error = true;
+                free(command);
                 break;
             }
-            Command* cmp_u = create_command(CMD_CMP_U);
-            if (!parse_variable_operand(parser, &(cmp_u->val_a))) {
-                parser->had_error = true;
-                free(cmp_u);
-                break;
-            }
-            if (!parse_variable_operand(parser, &(cmp_u->val_b))) {
-                if (!parse_im(parser, &(cmp_u->val_b))) {
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                if (!parse_im(parser, &(command->val_b))) {
                     parser->had_error = true;
-                    free(cmp_u);
+                    free(command);
                     break;
                 } else {
-                    cmp_u->is_b_immediate = true;
+                    command->is_b_immediate = true;
                 }
             }
-            if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
-                parser->had_error = true;
-                free(cmp_u);
-                break;
-            }
-            return cmp_u;
-        }
-        case TOK_PRINT: {
+            break;
+        case TOK_PRINT:
             advance(parser);
-            if (parser->next.type == TOK_EOF) {
-                parser->had_error = true;
-                break;
-            }
-            Command* print = create_command(CMD_PRINT);
-            if (parse_variable_operand(parser, &(print->val_a))) {
-                if (parse_base(parser, &(print->val_b))) {
-                    // var base case
-                    print->is_b_immediate = true;
-                } else if (parser->current.length == 1 && (parser->current.lexeme)[0] == 's'){
-                    // var s case
-                    *(print->val_b.str_val) = 's';
-                    advance(parser);
+            command = create_command(CMD_PRINT);
+            if (parse_variable_operand(parser, &(command->val_a))) {
+                if (parse_base(parser, &(command->val_b))) {
+                    // var base, var s case
+                    command->is_b_immediate = true;
                 } else {
                     parser->had_error = true;
-                    free(print);
-                    break;
+                    free(command);
                 }
-            } else if (parse_im(parser, &(print->val_a))) {
-                if (parse_base(parser, &(print->val_b))) {
-                    // num base case
-                    print->is_a_immediate = true;
-                    print->is_b_immediate = true;
+            } else if (parse_im(parser, &(command->val_a))) {
+                if (parse_base(parser, &(command->val_b))) {
+                    // num base, num s case
+                    command->is_a_immediate = true;
+                    command->is_b_immediate = true;
                 } else {
                     parser->had_error = true;
-                    free(print);
-                    break;
+                    free(command);
                 }
             } else {
                 parser->had_error = true;
-                free(print);
+                free(command);
+            }
+            break;
+        case TOK_AND:
+            advance(parser);
+            command = create_command(CMD_AND);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
                 break;
             }
-            if (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current)) {
+            if (!parse_variable_operand(parser, &(command->val_a))) {
                 parser->had_error = true;
-                free(print);
+                free(command);
                 break;
-            } 
-            return print;
-        }
+            }
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            break;
+        case TOK_EOR:
+            advance(parser);
+            command = create_command(CMD_EOR);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_a))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            break;
+        case TOK_ORR:
+            advance(parser);
+            command = create_command(CMD_ORR);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_a))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            break;
+        case TOK_LSL:
+            advance(parser);
+            command = create_command(CMD_LSL);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_a))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_im(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            } else {
+                command->is_b_immediate = true;
+            }
+            break;
+        case TOK_LSR:
+            advance(parser);
+            command = create_command(CMD_LSR);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_a))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_im(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            } else {
+                command->is_b_immediate = true;
+            }
+            break;
+        case TOK_ASR:
+            advance(parser);
+            command = create_command(CMD_ASR);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_a))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_im(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            } else {
+                command->is_b_immediate = true;
+            }
+            break;
+        case TOK_LOAD:
+            advance(parser);
+            command = create_command(CMD_LOAD);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_im(parser, &(command->val_a))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            } else {
+                command->is_a_immediate = true;
+            }
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                if (!parse_im(parser, &(command->val_b))) {
+                    parser->had_error = true;
+                    free(command);
+                    break;
+                } else {
+                    command->is_b_immediate = true;
+                }
+            }
+            break;
+        case TOK_STORE:
+            advance(parser);
+            command = create_command(CMD_STORE);
+            if (!parse_variable_operand(parser, &(command->destination))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            if (!parse_variable_operand(parser, &(command->val_a))) {
+                if (!parse_im(parser, &(command->val_a))) {
+                    parser->had_error = true;
+                    free(command);
+                    break;
+                } else {
+                    command->is_a_immediate = true;
+                }
+            }
+            if (!parse_im(parser, &(command->val_b))) {
+                parser->had_error = true;
+                free(command);
+                break;
+            } else {
+                command->is_b_immediate = true;
+            }
+            break;
+        case TOK_PUT:
+            advance(parser);
+            command = create_command(CMD_PUT);
+            if (parser->current.type == TOK_STR) {
+                command->val_a.str_val = (char *) parser->current.lexeme;
+                advance(parser);
+            }
+            if (!parse_variable_operand(parser, &(command->val_b))) {
+                if (!parse_im(parser, &(command->val_b))) {
+                    parser->had_error = true;
+                    free(command);
+                    break;
+                } else {
+                    command->is_b_immediate = true;
+                }
+            }
+            break;
     }
 
+    if (!parser->had_error && (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current))) {
+        parser->had_error = true;
+        free(command);
+    }
+
+    if (!parser->had_error) {
+        return command;
+    }
+    return NULL;
     // TODO: Check for errors and consume newlines
     //skip_nls(parser);
     //consume_newline(parser);
-    return NULL;
 }
-
-Command *parse_commands(Parser *parser) {
-    Command *first = NULL;
-    Command *curr = NULL;
-    while (!is_at_end(parser)) {
-        Command *com = parse_cmd(parser);
-        if (!parser->had_error) {
-            if (first == NULL) {
-                first = com;
-            } else {
-                curr->next = com;
-            }
-            curr = com;
-        } else {
-            break;
-        }
-    }
-    return first;
-}
-
 
 // Command *parse_commands(Parser *parser) {
 //     Command *first = NULL;
-//     Command *prev = NULL;
 //     Command *curr = NULL;
 //     while (!is_at_end(parser)) {
-//         if (parser->had_error & (parser->current.type != TOK_NL) & (parser->current.type != TOK_EOF)) {
-//             if (prev != NULL) {
-//                 prev->next = NULL;
-//             }
-//             curr = NULL;
-//             break;
-//         }
 //         Command *com = parse_cmd(parser);
 //         if (!parser->had_error) {
 //             if (first == NULL) {
@@ -585,9 +665,28 @@ Command *parse_commands(Parser *parser) {
 //             } else {
 //                 curr->next = com;
 //             }
-//             prev = curr;
 //             curr = com;
+//         } else {
+//             break;
 //         }
 //     }
 //     return first;
 // }
+
+Command *parse_commands(Parser *parser) {
+    Command *first = parse_cmd(parser);
+    if (parser->had_error) {
+        return NULL;
+    }
+    Command *curr = first;
+    while (!is_at_end(parser)) {
+        Command *com = parse_cmd(parser);
+        if (!parser->had_error) {
+            curr->next = com;
+            curr = com;
+        } else {
+            break;
+        }
+    }
+    return first;
+}
