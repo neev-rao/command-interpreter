@@ -194,6 +194,70 @@ void interpret(Interpreter *intr, Command *commands) {
                 current = current->next;
                 break;
             }
+            case CMD_BRANCH: {
+                bool cond = false;
+                if (current->branch_condition == BRANCH_ALWAYS) {
+                    cond = true;
+                } else if(current->branch_condition == BRANCH_EQUAL && intr->is_equal) {
+                    cond = true;
+                } else if(current->branch_condition == BRANCH_GREATER_EQUAL && (intr->is_equal || intr->is_greater)) {
+                    cond = true;
+                } else if (current->branch_condition == BRANCH_GREATER && intr->is_greater) {
+                    cond = true;
+                } else if (current->branch_condition == BRANCH_LESS_EQUAL && (intr->is_equal || intr->is_less)) {
+                    cond = true;
+                } else if (current->branch_condition == BRANCH_LESS && intr->is_less) {
+                    cond = true;
+                } else if (current->branch_condition == BRANCH_NOT_EQUAL && !intr->is_equal) {
+                    cond = true;
+                }
+                if (cond) {
+                    char *label = current->val_a.str_val;
+                    Entry *entry = get_label(intr->label_map, label);
+                    if (entry != NULL) {
+                        current = entry->command;
+                    } else {
+                        intr->had_error = true;
+                    }
+                } else {
+                    current = current->next;
+                }
+                break;
+            }
+            case CMD_CALL: {
+                StackEntry *record = calloc(1, sizeof(StackEntry));
+                if (!record) {
+                    intr->had_error = true;
+                    break;
+                }
+                record->command = current->next;
+                Entry *entry = get_label(intr->label_map, current->val_a.str_val);
+                if (!entry) {
+                    intr->had_error = true;
+                    free(record);
+                    break;
+                }
+                current = entry->command;
+                for (int i = 0; i < NUM_VARIABLES; i++) {
+                    record->variables[i] = intr->variables[i];
+                }
+                record->next = intr->the_stack;
+                intr->the_stack = record;
+                break;
+            }
+            case CMD_RET:
+                if (intr->the_stack == NULL) {
+                    //END INTERPRETATION WITHOUT ERROR
+                    return;
+                }
+                StackEntry *old = intr->the_stack;
+                current = intr->the_stack->command;
+                for (int i = 1; i < NUM_VARIABLES; i++) {
+                    intr->variables[i] = intr->the_stack->variables[i];
+                }
+                intr->the_stack = intr->the_stack->next;
+                free(old);
+                break;
         }
     }
 

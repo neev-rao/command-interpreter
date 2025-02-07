@@ -309,22 +309,34 @@ static Command *parse_cmd(Parser *parser) {
     // You will need to modify this later
     // However, this is fine for getting going
     Token token = parser->current;
-    
+    bool hasLabel = false;
+    char *labelId = NULL;
     if (token.type == TOK_IDENT) {
         // TODO Week 4: Handle labels
         // be careful of edge cases!
+        labelId = (char *) token.lexeme;
+        advance(parser);
+        if (parser->current.type == TOK_COLON) { // default switch case will mark had_error if this doesnt run
+            hasLabel = true;
+            advance(parser);
+            skip_nls(parser);
+        }
     }
-
-    if (token.type == TOK_EOF) {
+    if (parser->current.type == TOK_EOF) {
+        
         // Week 4 TODO: If there is a label, put it there with a null command
-
+        if (hasLabel) {
+            put_label(parser->label_map, labelId, NULL);
+        }
         // No commands to parse; we are done
         return NULL;
     }
+    
     Command* command = NULL;
-    //print_token(parser->current);
+    // printf("BEFORE SWITCH:");
+    // print_token(parser->current);
 
-    switch (token.type) {
+    switch (parser->current.type) {
         default:
             parser->had_error = true;
             break;
@@ -638,7 +650,117 @@ static Command *parse_cmd(Parser *parser) {
                 }
             }
             break;
+        case TOK_BRANCH: // b, unconditional branch
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_ALWAYS;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_BRANCH_EQ:
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_EQUAL;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_BRANCH_GE:
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_GREATER_EQUAL;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_BRANCH_GT:
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_GREATER;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_BRANCH_LE:
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_LESS_EQUAL;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_BRANCH_LT:
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_LESS;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_BRANCH_NEQ:
+            advance(parser);
+            command = create_command(CMD_BRANCH);
+            command->branch_condition = BRANCH_NOT_EQUAL;
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_CALL:
+            advance(parser);
+            command = create_command(CMD_CALL);
+            if (parser->current.type != TOK_IDENT) {
+                parser->had_error = true;
+                free(command);
+                break;
+            }
+            command->val_a.str_val = (char *) parser->current.lexeme;
+            command->val_a.str_val[parser->current.length] = '\0';
+            advance(parser);
+            break;
+        case TOK_RET:
+            command = create_command(CMD_RET);
+            advance(parser);
+            break;
     }
+
+    // printf("AFTER SWITCH:");
+    // print_token(parser->current);
 
     if (!parser->had_error && (parser->current.type == TOK_NUM || is_variable(parser->current) || is_base(parser->current))) {
         parser->had_error = true;
@@ -646,32 +768,17 @@ static Command *parse_cmd(Parser *parser) {
     }
 
     if (!parser->had_error) {
+        if (hasLabel) {
+            put_label(parser->label_map, labelId, command);
+        }
         return command;
     }
+
     return NULL;
     // TODO: Check for errors and consume newlines
     //skip_nls(parser);
     //consume_newline(parser);
 }
-
-// Command *parse_commands(Parser *parser) {
-//     Command *first = NULL;
-//     Command *curr = NULL;
-//     while (!is_at_end(parser)) {
-//         Command *com = parse_cmd(parser);
-//         if (!parser->had_error) {
-//             if (first == NULL) {
-//                 first = com;
-//             } else {
-//                 curr->next = com;
-//             }
-//             curr = com;
-//         } else {
-//             break;
-//         }
-//     }
-//     return first;
-// }
 
 Command *parse_commands(Parser *parser) {
     Command *first = parse_cmd(parser);
